@@ -25,7 +25,8 @@ file(GLOB MIDIFILE_SRC
 add_executable(ytpmv_player
     src/main.cpp
     src/MidiParser.cpp
-    ${MIDIFILE_SRC}   # ✅ 把 midifile 的实现文件加进去
+    ${MIDIFILE_SRC}
+    src/resources.rc
 )
 
 # include 目录 (必须在 target 创建之后)
@@ -34,11 +35,53 @@ target_include_directories(ytpmv_player PRIVATE
     include
 )
 
+# FFmpeg
+find_package(ffmpeg CONFIG QUIET)
+if(NOT ffmpeg_FOUND)
+    find_package(FFMPEG REQUIRED)
+endif()
+
+if(TARGET FFmpeg::avformat)
+    target_link_libraries(ytpmv_player PRIVATE
+        FFmpeg::avformat
+        FFmpeg::avcodec
+        FFmpeg::avutil
+        FFmpeg::swscale
+    )
+elseif(TARGET FFMPEG::avformat)
+    target_link_libraries(ytpmv_player PRIVATE
+        FFMPEG::avformat
+        FFMPEG::avcodec
+        FFMPEG::avutil
+        FFMPEG::swscale
+    )
+else()
+    target_include_directories(ytpmv_player PRIVATE ${FFMPEG_INCLUDE_DIRS})
+    target_link_libraries(ytpmv_player PRIVATE ${FFMPEG_LIBRARIES})
+endif()
+
 # Windows 平台库
 if (WIN32)
-    target_link_libraries(ytpmv_player
+    target_link_libraries(ytpmv_player PRIVATE
         winmm
         user32
         gdi32
+        comctl32
     )
+
+    # 拷贝 FFmpeg DLL 到输出目录
+    if(FFMPEG_LIBRARY_DIRS)
+        list(GET FFMPEG_LIBRARY_DIRS 0 _libdir)
+        get_filename_component(_bindir "${_libdir}" DIRECTORY)
+        set(_bindir "${_bindir}/bin")
+        if(EXISTS "${_bindir}")
+            file(GLOB _ff_dlls "${_bindir}"/avcodec-*.dll "${_bindir}"/avformat-*.dll
+                              "${_bindir}"/avutil-*.dll "${_bindir}"/swscale-*.dll
+                              "${_bindir}"/swresample-*.dll)
+            foreach(_dll ${_ff_dlls})
+                add_custom_command(TARGET ytpmv_player POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dll}" "$<TARGET_FILE_DIR:ytpmv_player>")
+            endforeach()
+        endif()
+    endif()
 endif()

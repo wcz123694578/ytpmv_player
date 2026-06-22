@@ -12,10 +12,20 @@ namespace YtpmvPlayer
         midifile.linkNotePairsFIFO();
 
         events.clear();
+        trackNames.clear();
 
         int trackCount = midifile.getTrackCount();
         for (int t = 0; t < trackCount; ++t) {
+            // 提取轨道名
+            std::string name;
             auto& track = midifile[t];
+            for (int i = 0; i < track.size(); ++i) {
+                if (track[i].isTrackName()) {
+                    name = track[i].getMetaContent();
+                    break;
+                }
+            }
+            trackNames.push_back(name);
             for (int i = 0; i < track.size(); ++i) {
                 auto& ev = track[i];
                 if (ev.isNoteOn()) {

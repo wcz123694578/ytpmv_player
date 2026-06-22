@@ -1,0 +1,8 @@
+{
+  "name": "ytpmv-player",
+  "version": "0.1.0",
+  "dependencies": [
+    "ffmpeg"
+  ],
+  "builtin-baseline": "f3e10653cc27d62a37a3763cd84b38bca07c6075"
+}
